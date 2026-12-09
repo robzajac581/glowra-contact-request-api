@@ -48,8 +48,9 @@ cannot be established.
 - `routes/` — `consultationRequests` mounted at `/api/consultation-requests`,
   `clinicListingRequests` mounted at `/api/clinic-listing-requests`
 - `services/` — business logic and database access
-- `utils/emailService.js` — all SendGrid sending; recipient addresses come from env with
-  hardcoded fallbacks
+- `utils/emailService.js` — all email sending: Resend when `RESEND_API_KEY` is set, else
+  SendGrid (SendGrid ran out of credits; last successful send 2025-11-19). Recipient addresses
+  come from env with hardcoded fallbacks; `CONSULTATION_REQUEST_EMAIL_CC` adds CCs
 - `jobs/retryProcessor.js` — `node-cron` job that retries failed email sends
 - `middleware/` — request validation (`express-validator`); `adminAuth.js` requires `X-API-Key`
   = `CONTACT_ADMIN_API_KEY` on `/reprocess` (fails closed with 503 if unset)
