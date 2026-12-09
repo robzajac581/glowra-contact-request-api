@@ -73,6 +73,9 @@ async function sendConsultationRequestEmail(request) {
   try {
     const emailTo = process.env.CONSULTATION_REQUEST_EMAIL_TO || 'csrequestforwarding@glowra.com';
     const emailFrom = process.env.EMAIL_FROM || 'noreply@glowra.com';
+    // CC list: comma-separated; set to an empty string to send no CC.
+    const ccRaw = process.env.CONSULTATION_REQUEST_EMAIL_CC ?? 'prathik96@gmail.com';
+    const emailCc = ccRaw.split(',').map(s => s.trim()).filter(Boolean);
     const subject = `New Consultation Request - ${request.clinicName} - ${request.requestId}`;
     const body = formatEmailBody(request);
     
@@ -82,6 +85,7 @@ async function sendConsultationRequestEmail(request) {
       subject: subject,
       text: body
     };
+    if (emailCc.length) msg.cc = emailCc;
     
     await sgMail.send(msg);
     
