@@ -59,7 +59,8 @@ This API receives consultation requests from the frontend, stores them in a data
    DB_USER=your-database-user
    DB_PASSWORD=your-database-password
    
-   SENDGRID_API_KEY=your-sendgrid-api-key
+   RESEND_API_KEY=your-resend-api-key      # if set, Resend sends all email
+   SENDGRID_API_KEY=your-sendgrid-api-key  # used only when RESEND_API_KEY is unset
    EMAIL_FROM=noreply@glowra.com
    CONSULTATION_REQUEST_EMAIL_TO=csrequestforwarding@glowra.com
    CLINIC_LISTING_EMAIL_TO=list@glowra.com

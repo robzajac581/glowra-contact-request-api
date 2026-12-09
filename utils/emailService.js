@@ -4,6 +4,53 @@ require('dotenv').config();
 // Initialize SendGrid
 sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
+const RESEND_URL = 'https://api.resend.com/emails';
+
+/**
+ * Send one email. Uses Resend when RESEND_API_KEY is set, else SendGrid.
+ * @param {{to: string|string[], cc?: string[], from: string, subject: string, text: string}} msg
+ * @returns {Promise<{success: boolean, error?: string}>}
+ */
+async function deliver(msg) {
+  const resendKey = process.env.RESEND_API_KEY;
+  const provider = resendKey ? 'Resend' : 'SendGrid';
+  try {
+    if (resendKey) {
+      const res = await fetch(RESEND_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: msg.from,
+          to: Array.isArray(msg.to) ? msg.to : [msg.to],
+          ...(msg.cc && msg.cc.length ? { cc: msg.cc } : {}),
+          subject: msg.subject,
+          text: msg.text
+        })
+      });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const data = await res.json();
+          if (data && data.message) detail = data.message;
+        } catch (_) { /* non-JSON error body */ }
+        throw new Error(detail);
+      }
+    } else {
+      await sgMail.send(msg);
+    }
+    return { success: true };
+  } catch (error) {
+    console.error(`${provider} email error:`, error);
+    let errorMessage = 'Email sending failed';
+    if (error.response) {
+      errorMessage = error.response.body?.errors?.[0]?.message || errorMessage;
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    return { success: false, error: errorMessage };
+  }
+}
+
 /**
  * Format email body according to SLA specification
  */
@@ -86,22 +133,11 @@ async function sendConsultationRequestEmail(request) {
       text: body
     };
     if (emailCc.length) msg.cc = emailCc;
-    
-    await sgMail.send(msg);
-    
-    return { success: true };
+
+    return await deliver(msg);
   } catch (error) {
-    console.error('SendGrid email error:', error);
-    
-    // Extract error message
-    let errorMessage = 'Email sending failed';
-    if (error.response) {
-      errorMessage = error.response.body?.errors?.[0]?.message || errorMessage;
-    } else if (error.message) {
-      errorMessage = error.message;
-    }
-    
-    return { success: false, error: errorMessage };
+    console.error('Consultation email error:', error);
+    return { success: false, error: error.message || 'Email sending failed' };
   }
 }
 
@@ -177,22 +213,11 @@ async function sendClinicListingEmail(request) {
       subject: subject,
       text: body
     };
-    
-    await sgMail.send(msg);
-    
-    return { success: true };
+
+    return await deliver(msg);
   } catch (error) {
-    console.error('SendGrid email error:', error);
-    
-    // Extract error message
-    let errorMessage = 'Email sending failed';
-    if (error.response) {
-      errorMessage = error.response.body?.errors?.[0]?.message || errorMessage;
-    } else if (error.message) {
-      errorMessage = error.message;
-    }
-    
-    return { success: false, error: errorMessage };
+    console.error('Clinic listing email error:', error);
+    return { success: false, error: error.message || 'Email sending failed' };
   }
 }
 
