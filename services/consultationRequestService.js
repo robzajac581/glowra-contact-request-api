@@ -46,7 +46,8 @@ async function createRequest(requestData) {
     request.input('clinicName', sql.NVarChar, requestData.clinicName);
     request.input('selectedProcedures', sql.NVarChar(sql.MAX), selectedProceduresJson);
     request.input('patientStatus', sql.NVarChar, requestData.patientStatus || 'new');
-    request.input('procedureType', sql.NVarChar, requestData.procedureType || null);
+    // ProcedureType is NOT NULL in the DB (migration 003); the FE no longer sends it.
+    request.input('procedureType', sql.NVarChar, requestData.procedureType || 'Not specified');
     request.input('status', sql.NVarChar, 'pending');
     request.input('retryCount', sql.Int, 0);
     request.input('environment', sql.NVarChar, environment);
